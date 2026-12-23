@@ -1,11 +1,18 @@
 import { FIELDS, normalize } from './fields.ts'
-import { MODES, SCENARIOS, type Inputs, type Mode, type Scenario } from './model.ts'
+import { DEFAULTS, MODES, SCENARIOS, type Inputs, type Mode, type Scenario } from './model.ts'
 
 export const toQuery = (values: Record<keyof Inputs, string>, hidden: Scenario[], mode: Mode = 'first') => {
   const params = new URLSearchParams(values)
   if (hidden.length) params.set('hidden', hidden.join(','))
   if (mode !== 'first') params.set('mode', mode)
   return params.toString()
+}
+
+/** Lik tekst for like scenarioer, også når den ene er lagret før et felt ble lagt til. */
+export const canonical = (query: string) => {
+  const { values, hidden, mode } = fromQuery(query)
+  const defaults = Object.fromEntries(FIELDS.map((f) => [f.key, String(DEFAULTS[f.key])]))
+  return toQuery({ ...defaults, ...values } as Record<keyof Inputs, string>, [...hidden].sort(), mode)
 }
 
 /** Tar bare med kjente felter med gyldige tall, siden lenken kan være endret av hvem som helst. */

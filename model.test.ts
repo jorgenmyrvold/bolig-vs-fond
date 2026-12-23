@@ -2,7 +2,12 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { DEFAULTS, simulate } from './src/model.ts'
 import { parseSaved, upsert } from './src/saved.ts'
-import { fromQuery, toQuery } from './src/share.ts'
+import { canonical, fromQuery, toQuery } from './src/share.ts'
+
+test('canonical ser bort fra rekkefølge, manglende standardverdier og skrivemåte', () => {
+  assert.equal(canonical('loanRate=5.50&hidden=own,rent'), canonical('hidden=rent,own'))
+  assert.notEqual(canonical('loanRate=4'), canonical(''))
+})
 
 test('lagrede scenarioer tåler skadet innhold og erstatter samme navn', () => {
   assert.deepEqual(parseSaved('ikke json'), [])

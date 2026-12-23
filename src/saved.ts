@@ -18,8 +18,8 @@ export const parseSaved = (raw: string | null): SavedScenario[] => {
   }
 }
 
-/** Legger til scenarioet, eller erstatter det som har samme navn. */
-export const upsert = (saved: SavedScenario[], scenario: SavedScenario) => [
-  ...saved.filter((s) => s.name !== scenario.name),
-  scenario,
-]
+/** Legger til scenarioet, eller erstatter det som har samme navn uten å flytte det i listen. */
+export const upsert = (saved: SavedScenario[], scenario: SavedScenario) =>
+  saved.some((s) => s.name === scenario.name)
+    ? saved.map((s) => (s.name === scenario.name ? scenario : s))
+    : [...saved, scenario]

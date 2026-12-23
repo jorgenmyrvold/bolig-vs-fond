@@ -3,6 +3,7 @@ import { Dialog } from './Dialog.tsx'
 import { Icon } from './Icon.tsx'
 import { parseSaved, STORAGE_KEY, upsert, type SavedScenario } from './saved.ts'
 import { summarize } from './summarize.ts'
+import { canonical } from './share.ts'
 
 // Lagring kan være blokkert i nettleseren, og da kaster selve oppslaget.
 const read = () => {
@@ -34,13 +35,20 @@ interface Props {
 export function ScenarioActions({ currentQuery, onLoad }: Props) {
   const openDialog = useRef<HTMLDialogElement>(null)
   const saveDialog = useRef<HTMLDialogElement>(null)
-  const [saved, setSaved] = useState<SavedScenario[]>([])
+  const [saved, setSaved] = useState<SavedScenario[]>(read)
+  // Scenarioet «Lagre» skriver til. Huskes ikke over en omlasting hvis det er endret, så en
+  // delt lenke i samme fane ikke kan overskrive noe av ditt eget.
+  const [activeName, setActiveName] = useState(
+    () => read().find((s) => canonical(s.query) === canonical(currentQuery()))?.name,
+  )
   const [name, setName] = useState('')
   const [status, setStatus] = useStatus()
   const [listStatus, setListStatus] = useStatus()
 
   const trimmed = name.trim()
   const exists = saved.some((s) => s.name === trimmed)
+  const active = saved.find((s) => s.name === activeName)
+  const changed = active !== undefined && canonical(active.query) !== canonical(currentQuery())
 
   // Leser på nytt før hver endring, så en annen åpen fane ikke blir overskrevet.
   const write = (change: (current: SavedScenario[]) => SavedScenario[]) => {
@@ -60,16 +68,24 @@ export function ScenarioActions({ currentQuery, onLoad }: Props) {
     dialog?.showModal()
   }
 
-  const save = (event: SubmitEvent) => {
+  const store = (target: string, message: string) => {
+    const ok = write((current) => upsert(current, { name: target, query: currentQuery() }))
+    if (ok) setActiveName(target)
+    setStatus(ok ? `${message} «${target}»` : 'Nettleseren tillot ikke lagring')
+  }
+
+  const save = () => (active ? store(active.name, 'Lagret endringene i') : show(saveDialog.current))
+
+  const saveAs = (event: SubmitEvent) => {
     event.preventDefault()
     if (!trimmed) return
-    const ok = write((current) => upsert(current, { name: trimmed, query: currentQuery() }))
-    setStatus(ok ? `${exists ? 'Oppdaterte' : 'Lagret'} «${trimmed}»` : 'Nettleseren tillot ikke lagring')
+    store(trimmed, exists ? 'Oppdaterte' : 'Lagret')
     saveDialog.current?.close()
   }
 
-  const load = (query: string) => {
-    onLoad(query)
+  const load = (scenario: SavedScenario) => {
+    onLoad(scenario.query)
+    setActiveName(scenario.name)
     openDialog.current?.close()
   }
 
@@ -96,22 +112,25 @@ export function ScenarioActions({ currentQuery, onLoad }: Props) {
 
   return (
     <div className="actions">
-      <span role="status">{status}</span>
+      <span role="status">{status || (active && `«${active.name}»${changed ? ' · ulagrede endringer' : ''}`)}</span>
       <button type="button" onClick={() => show(openDialog.current)}>
         <Icon name="open" />
         Åpne
       </button>
-      <button type="button" onClick={() => show(saveDialog.current)}>
+      <button type="button" onClick={save} disabled={active !== undefined && !changed}>
         <Icon name="save" />
         Lagre
+      </button>
+      <button type="button" onClick={() => show(saveDialog.current)}>
+        Lagre som
       </button>
       <button type="button" onClick={share}>
         <Icon name="share" />
         Del scenario
       </button>
 
-      <Dialog ref={saveDialog} title="Lagre scenario">
-        <form onSubmit={save}>
+      <Dialog ref={saveDialog} title="Lagre som">
+        <form onSubmit={saveAs}>
           <span className="control">
             <input
               aria-label="Navn på scenarioet"
@@ -133,7 +152,7 @@ export function ScenarioActions({ currentQuery, onLoad }: Props) {
         <ul>
           {saved.map((s) => (
             <li key={s.name}>
-              <button type="button" className="scenario" onClick={() => load(s.query)}>
+              <button type="button" className="scenario" onClick={() => load(s)}>
                 <strong>{s.name}</strong>
                 <small>{summarize(s.query)}</small>
               </button>
