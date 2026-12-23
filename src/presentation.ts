@@ -11,6 +11,7 @@ export type ScenarioResult = Result & {
 }
 
 export const percent = new Intl.NumberFormat('nb-NO', { style: 'percent', maximumFractionDigits: 0 })
+export const percentNumber = new Intl.NumberFormat('nb-NO', { maximumFractionDigits: 2 })
 
 export const COLORS: Record<Scenario, string> = {
   rent: '#fbbf24',

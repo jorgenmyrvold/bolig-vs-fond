@@ -4,8 +4,7 @@ import { FIELDS, GROUPS, normalize } from './fields.ts'
 import { DEFAULTS, MODES, SCENARIOS, simulate, type Inputs, type Mode, type Scenario } from './model.ts'
 import { NumberField } from './NumberField.tsx'
 import { COLORS, kr, percent } from './presentation.ts'
-import { SavedScenarios } from './SavedScenarios.tsx'
-import { ShareButton } from './ShareButton.tsx'
+import { ScenarioActions } from './ScenarioActions.tsx'
 import { fromQuery, toQuery } from './share.ts'
 import { Sources } from './Sources.tsx'
 import { estimateUncertainty, PATHS, winShares } from './uncertainty.ts'
@@ -97,7 +96,7 @@ export function App() {
           <h1>Bolig eller aksjefond?</h1>
           <p>Hva har du igjen om {input.years} år, etter skatt, gjeld og salgskostnader?</p>
         </div>
-        <ShareButton url={() => toUrl(text, hidden, mode)} />
+        <ScenarioActions currentQuery={() => toQuery(text, hidden, mode)} onLoad={load} />
       </header>
 
       <nav aria-label="Din situasjon">
@@ -110,7 +109,6 @@ export function App() {
 
       <main>
         <aside>
-          <SavedScenarios currentQuery={() => toQuery(text, hidden, mode)} onLoad={load} />
           {GROUPS[mode].map((group) => (
             <details key={group.title} open={group.open}>
               <summary>{group.title}</summary>

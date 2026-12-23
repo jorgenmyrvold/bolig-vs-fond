@@ -16,8 +16,26 @@ h1 { margin: 0; font-size: 1.75rem; }
 h2 { margin: 0 0 0.75rem; font-size: 1rem; }
 header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 1rem; }
 header p { margin: 0.25rem 0 1.25rem; color: var(--muted); }
-.share { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; color: var(--muted); font-size: 0.85rem; }
-.share button { display: flex; align-items: center; gap: 0.5rem; width: auto; padding: 0.5rem 1rem; border-color: var(--accent); }
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
+.actions > span { color: var(--muted); font-size: 0.85rem; }
+.actions > button { display: flex; align-items: center; gap: 0.5rem; width: auto; padding: 0.5rem 1rem; }
+.actions > button:last-of-type { border-color: var(--accent); }
+
+dialog { width: min(36rem, calc(100vw - 2rem)); padding: 0; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); }
+dialog::backdrop { background: #000a; }
+dialog > div { padding: 1rem 1.25rem; }
+dialog header { flex-wrap: nowrap; margin-bottom: 0.75rem; }
+dialog h2 { margin: 0; }
+dialog button { width: auto; }
+dialog button:disabled { opacity: 0.5; cursor: default; }
+dialog form { display: flex; gap: 0.5rem; }
+dialog .control { flex: 1; min-width: 0; }
+dialog p { margin: 0.75rem 0 0; color: var(--muted); font-size: 0.85rem; }
+dialog p:empty { margin: 0; }
+dialog ul { list-style: none; margin: 0; padding: 0; }
+dialog li { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
+dialog li .scenario { flex: 1; min-width: 0; text-align: left; overflow-wrap: anywhere; }
+dialog li small { display: block; margin-top: 0.15rem; color: var(--muted); font-size: 0.78rem; }
 main { display: grid; grid-template-columns: 20rem minmax(0, 1fr); gap: 1.25rem; align-items: start; }
 
 aside details, .panel, .verdict { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
@@ -52,17 +70,6 @@ td.off { opacity: 0.35; }
 a { color: var(--accent); }
 .chart-loading { height: 380px; display: grid; place-items: center; color: var(--muted); }
 .chart-note { margin: 0.5rem 0 0; color: var(--muted); font-size: 0.8rem; }
-.saved form { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
-.saved .control { flex: 1; min-width: 0; }
-.saved form button { width: auto; }
-.saved button:disabled { opacity: 0.5; cursor: default; }
-.saved ul { list-style: none; margin: 0.75rem 0 0; padding: 0; }
-.saved li { display: flex; gap: 0.4rem; margin-top: 0.4rem; }
-.saved li button:first-child { flex: 1; min-width: 0; text-align: left; overflow-wrap: anywhere; }
-.saved li button:last-child { width: auto; color: var(--muted); }
-.saved p { margin: 0.5rem 0 0; font-size: 0.8rem; }
-.saved p:empty { margin: 0; }
-.saved small { display: block; margin-top: 0.5rem; color: var(--muted); font-size: 0.75rem; }
 nav { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
 nav button { width: auto; padding: 0.5rem 1.25rem; color: var(--muted); }
 nav button[aria-pressed='true'] { border-color: var(--accent); background: var(--accent); color: var(--bg); font-weight: 600; }
