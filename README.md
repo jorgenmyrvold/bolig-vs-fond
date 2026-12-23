@@ -8,9 +8,11 @@ Ikke finansiell rådgivning.
 
 ## Utvikling
 
-Krever Node 24 eller nyere.
+Krever Node 26 (LTS). Versjonen står i `.nvmrc`.
 
 ```
+nvm install 26
+nvm use 26
 npm install
 npm run dev
 npm test
