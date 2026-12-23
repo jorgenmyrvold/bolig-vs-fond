@@ -1,12 +1,13 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { ComparisonTable } from './ComparisonTable.tsx'
 import { FIELDS, GROUPS, normalize } from './fields.ts'
 import { DEFAULTS, SCENARIOS, simulate, type Inputs, type Scenario } from './model.ts'
 import { NumberField } from './NumberField.tsx'
-import { COLORS, kr, SCENARIO_KEYS } from './presentation.ts'
+import { COLORS, kr, percent, SCENARIO_KEYS } from './presentation.ts'
 import { ShareButton } from './ShareButton.tsx'
 import { fromQuery, toQuery } from './share.ts'
 import { Sources } from './Sources.tsx'
+import { estimateUncertainty, PATHS, winShares } from './uncertainty.ts'
 
 // Grafbiblioteket er det meste av koden, så det lastes etter at resten av siden vises.
 const NetWorthChart = lazy(() => import('./NetWorthChart.tsx').then((m) => ({ default: m.NetWorthChart })))
@@ -46,9 +47,17 @@ export function App() {
   const input = { ...DEFAULTS }
   for (const field of FIELDS) input[field.key] = normalize(field, text[field.key]) ?? DEFAULTS[field.key]
 
+  // 1000 simuleringer tar litt tid, så de får ligge et steg bak mens man skriver eller drar.
+  const simulationKey = useDeferredValue(JSON.stringify(input))
+  const uncertainty = useMemo(() => estimateUncertainty(JSON.parse(simulationKey) as Inputs), [simulationKey])
+
+  const shownScenarios = SCENARIO_KEYS.filter((s) => !hidden.includes(s))
+  const shares = winShares(uncertainty.finals, shownScenarios)
+
   const results = SCENARIO_KEYS.map((scenario) => {
     const result = simulate(input, scenario)
-    return { scenario, ...result, final: result.netWorth[input.years] }
+    const [low, high] = uncertainty.bands[scenario].at(-1)!
+    return { scenario, ...result, final: result.netWorth[input.years], low, high, winShare: shares.get(scenario) ?? 0 }
   })
   const visible = results.filter((r) => !hidden.includes(r.scenario))
   const [best, runnerUp] = [...visible].sort((a, b) => b.final - a.final)
@@ -96,7 +105,7 @@ export function App() {
             <p className="verdict" style={{ borderColor: COLORS[best.scenario] }}>
               <strong style={{ color: COLORS[best.scenario] }}>{SCENARIOS[best.scenario]}</strong> gir{' '}
               <strong>{kr(best.final - runnerUp.final)}</strong> mer enn {SCENARIOS[runnerUp.scenario].toLowerCase()} etter{' '}
-              {input.years} år.
+              {input.years} år. Det ender best i {percent.format(best.winShare)} av simuleringene.
             </p>
           )}
 
@@ -106,7 +115,14 @@ export function App() {
               Alle bruker {kr(input.monthlyBudget)} per måned på bolig og fond, og starter med{' '}
               {kr(input.cash + input.holdings)}.
             </p>
-            <ComparisonTable results={results} hidden={hidden} onToggle={toggle} years={input.years} bestFinal={best?.final} />
+            <ComparisonTable
+              results={results}
+              hidden={hidden}
+              onToggle={toggle}
+              years={input.years}
+              confidence={input.confidence}
+              bestFinal={best?.final}
+            />
           </div>
 
           {warnings.map((w) => <p key={w} role="alert">{w}</p>)}
@@ -114,8 +130,12 @@ export function App() {
           <div className="panel">
             <h2>Utvikling i netto formue</h2>
             <Suspense fallback={<div className="chart-loading">Laster graf …</div>}>
-              <NetWorthChart results={visible} years={input.years} />
+              <NetWorthChart results={visible} years={input.years} bands={uncertainty.bands} />
             </Suspense>
+            <p className="chart-note">
+              Linjen er beregningen med forventede verdier. Feltet rundt viser hvor {input.confidence} % av{' '}
+              {PATHS} simulerte fremtider havner.
+            </p>
           </div>
 
           <Sources />

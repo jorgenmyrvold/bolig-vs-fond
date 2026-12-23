@@ -1,7 +1,7 @@
 import { TAX } from './model.ts'
 
 const SOURCES: [url: string, title: string, note: string][] = [
-  ['https://www.ssb.no/statbank/table/07230', 'SSB tabell 07230: Prisindeks for brukte boliger', 'Grunnlaget for boligprisveksten over.'],
+  ['https://www.ssb.no/statbank/table/07230', 'SSB tabell 07230: Prisindeks for brukte boliger', 'Grunnlaget for boligprisveksten over. Årlig standardavvik 1992–2025 er 4 %.'],
   ['https://www.ssb.no/statbank/table/14711', 'SSB tabell 14711: Konsumprisindeksen', 'Grunnlaget for prisveksten over.'],
   ['https://www.ssb.no/statbank/table/10748', 'SSB tabell 10748: Renter på nye boliglån', 'Flytende rente på nedbetalingslån til husholdninger var 5,39 % i oktober 2026.'],
   [
@@ -9,6 +9,12 @@ const SOURCES: [url: string, title: string, note: string][] = [
     'Finans Norge: Avtale om avkastningsprognoser (februar 2026)',
     'Forventet realavkastning for aksjer er 4,5 % (geometrisk). Prisvekst og gebyr kommer i tillegg.',
   ],
+  [
+    'https://www.finansnorge.no/dokumenter/avtaler/avkastningsprognoser/',
+    'Finans Norge: Avtale om avkastningsprognoser, vedlegg med volatilitet',
+    'Forventet standardavvik for aksjer er 16 % per år.',
+  ],
+  ['https://www.ssb.no/statbank/table/07200', 'SSB tabell 07200: Renter på utestående utlån', 'Årssnittet for lån til husholdninger har hatt et standardavvik på 1,5 prosentpoeng siden 2002.'],
   [
     'https://www.nbim.no/no/investeringene/avkastning/',
     'Norges Bank Investment Management: Oljefondets avkastning',
@@ -55,6 +61,9 @@ export function Sources() {
           <li>Formuesskatt med 2027-satser, betales fra fondet. Annen formue er ikke med.</li>
           <li>Kjøpet betales med penger på konto, så skattefritt uttak av innskudd, til slutt gevinst med skatt.</li>
           <li>Penger på konto som ikke går til kjøpet, settes i fondet fra start. Det gjelder også når du leier.</li>
+          <li>Usikkerheten er en Monte Carlo-simulering: årlig aksjeavkastning er lognormal, mens boligpris og rente følger en AR(1)-prosess, så gode og dårlige år henger sammen.</li>
+          <li>Simuleringen antar at aksjer, boligpris og rente svinger uavhengig av hverandre. Husleie, leieinntekt og kostnader følger prisveksten uten usikkerhet.</li>
+          <li>Usikkerheten om hva den langsiktige forventningen egentlig er, er ikke med. Det reelle intervallet er derfor trolig bredere.</li>
           <li>Tallene er ikke justert for prisvekst. Ikke finansiell rådgivning.</li>
         </ul>
       </details>

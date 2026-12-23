@@ -47,6 +47,16 @@ export const GROUPS: { title: string; open?: boolean; fields: Field[] }[] = [
     ],
   },
   {
+    title: 'Usikkerhet',
+    open: true,
+    fields: [
+      { key: 'confidence', label: 'Andel av utfallene i feltet på grafen', unit: '%', min: 50, max: 95, step: 5, slider: [50, 95], hint: '80 % betyr at 1 av 10 simuleringer havner over feltet og 1 av 10 under' },
+      { key: 'fundVolatility', label: 'Årlig svingning aksjefond (standardavvik)', unit: '%', min: 0, max: 40, step: 1, hint: 'Ca. 2 av 3 år havner innenfor forventet avkastning ± dette. Finans Norge: 16 %' },
+      { key: 'houseVolatility', label: 'Årlig svingning boligpris (standardavvik)', unit: '%', min: 0, max: 20, step: 0.5, hint: 'SSB 1992–2025: 4 %' },
+      { key: 'rateVolatility', label: 'Svingning i renten (standardavvik, prosentpoeng)', unit: '%', min: 0, max: 5, step: 0.1, hint: 'SSB 2002–2025: 1,5' },
+    ],
+  },
+  {
     title: 'Flere detaljer',
     fields: [
       { key: 'budgetGrowth', label: 'Årlig økning i månedsbeløpet', unit: '%', min: 0, max: 15, step: 0.5 },

@@ -57,9 +57,23 @@ export const DEFAULTS = {
   municipalAndInsurance: 2_500,
   maintenance: 1,
   saleCost: 2,
+
+  /** Andelen av simuleringene som usikkerhetsfeltet dekker */
+  confidence: 80,
+  /** Standardavvik per år. Aksjer: Finans Norge. Boligpris og rente: SSB. */
+  fundVolatility: 16,
+  houseVolatility: 4,
+  rateVolatility: 1.5,
 }
 
 export type Inputs = typeof DEFAULTS
+
+/** Årlige markedsverdier i prosent, én per år */
+export interface Market {
+  fund: number[]
+  home: number[]
+  loan: number[]
+}
 
 export interface Result {
   /** Netto formue ved salg av alt ved utgangen av år 0..years, etter skatt og restgjeld */
@@ -100,14 +114,11 @@ const wealthTax = (fund: number, homeValue: number, debt: number, persons: numbe
   )
 }
 
-export function simulate(input: Inputs, scenario: Scenario): Result {
+export function simulate(input: Inputs, scenario: Scenario, market?: Market): Result {
   const owns = scenario !== 'rent'
   const price = scenario === 'own' ? input.priceOwn : scenario === 'ownWithUnit' ? input.priceWithUnit : 0
   const equity = Math.min(input.equity, price)
   const loan = price - equity
-  const loanMonthly = monthlyRate(input.loanRate)
-  const payment = annuity(loan, loanMonthly, input.loanYears * 12)
-  const fundMonthly = monthlyRate(input.fundReturn - input.fundFee)
   // Kjøpet betales med konto først, så innskudd i fondet (skattefritt), til slutt gevinst.
   const upfront = equity + (price * input.documentFee) / 100
   const fromCash = Math.min(upfront, input.cash)
@@ -139,6 +150,12 @@ export function simulate(input: Inputs, scenario: Scenario): Result {
     const priceIndex = (1 + input.inflation / 100) ** year
     const rent = input.monthlyRent * priceIndex
     const budget = input.monthlyBudget * (1 + input.budgetGrowth / 100) ** year
+    // Uten `market` brukes de forventede verdiene hvert år.
+    const loanMonthly = monthlyRate(market?.loan[year] ?? input.loanRate)
+    const fundMonthly = monthlyRate(market ? market.fund[year] : input.fundReturn - input.fundFee)
+    const homeMonthly = monthlyRate(market?.home[year] ?? input.appreciation)
+    // Terminbeløpet følger renten: annuitet av restgjelden over resten av løpetiden.
+    const payment = annuity(debt, loanMonthly, Math.max(1, (input.loanYears - year) * 12))
 
     for (let month = 0; month < 12; month++) {
       let housingCost = rent
@@ -153,12 +170,13 @@ export function simulate(input: Inputs, scenario: Scenario): Result {
             ? input.rentalIncome * priceIndex * (1 - input.vacancy / 100)
             : 0
         housingCost = paid - interest * TAX.interestDeduction + running - rentalIncome
-        homeValue *= 1 + monthlyRate(input.appreciation)
+        homeValue *= 1 + homeMonthly
       }
       if (year === 0) firstYearCost += housingCost
 
       const deposit = budget - housingCost
-      fund = fund * (1 + fundMonthly) + deposit
+      // Går fondet i minus, er det gjeld som koster lånerenten, ikke aksjeavkastningen.
+      fund = fund * (1 + (fund < 0 ? loanMonthly : fundMonthly)) + deposit
       // Uttak fra aksjesparekonto tar innskudd først, skattefritt.
       basis = Math.max(0, basis + deposit)
       underfunded ||= fund < 0

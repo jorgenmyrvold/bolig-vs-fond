@@ -2,6 +2,30 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { DEFAULTS, simulate } from './src/model.ts'
 import { fromQuery, toQuery } from './src/share.ts'
+import { estimateUncertainty, makeMarkets, winShares } from './src/uncertainty.ts'
+
+test('uten svingninger faller usikkerhetsfeltet sammen med beregningen', () => {
+  const input = { ...DEFAULTS, fundVolatility: 0, houseVolatility: 0, rateVolatility: 0 }
+  const expected = simulate(input, 'ownWithUnit').netWorth.at(-1)!
+  const [low, high] = estimateUncertainty(input, 5).bands.ownWithUnit.at(-1)!
+  assert.ok(Math.abs(low - expected) < 1 && Math.abs(high - expected) < 1)
+})
+
+test('simuleringen gir oppgitt spredning rundt forventningen og er reproduserbar', () => {
+  const markets = makeMarkets(DEFAULTS, 2000)
+  const logs = markets.flatMap((m) => m.fund.map((r) => Math.log1p(r / 100)))
+  const mean = logs.reduce((a, b) => a + b, 0) / logs.length
+  const sd = Math.sqrt(logs.reduce((a, b) => a + (b - mean) ** 2, 0) / logs.length)
+  assert.ok(Math.abs(mean - Math.log1p(0.067)) < 0.002 && Math.abs(sd - 0.16) < 0.002)
+  assert.deepEqual(makeMarkets(DEFAULTS, 3), markets.slice(0, 3))
+
+  const { bands, finals } = estimateUncertainty(DEFAULTS, 500)
+  const [low, high] = bands.rent.at(-1)!
+  const expected = simulate(DEFAULTS, 'rent').netWorth.at(-1)!
+  assert.ok(low < expected && expected < high)
+  const shares = [...winShares(finals, ['rent', 'own', 'ownWithUnit']).values()]
+  assert.ok(Math.abs(shares.reduce((a, b) => a + b) - 1) < 1e-9)
+})
 
 test('delt lenke gir samme scenario, og ugyldige verdier ignoreres', () => {
   const values = Object.fromEntries(Object.entries({ ...DEFAULTS, loanRate: 4.7 }).map(([k, v]) => [k, String(v)]))

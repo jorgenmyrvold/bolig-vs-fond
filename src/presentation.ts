@@ -1,6 +1,16 @@
 import { SCENARIOS, type Result, type Scenario } from './model.ts'
 
-export type ScenarioResult = Result & { scenario: Scenario; final: number }
+export type ScenarioResult = Result & {
+  scenario: Scenario
+  final: number
+  /** Nedre og øvre grense i usikkerhetsintervallet ved slutten av perioden */
+  low: number
+  high: number
+  /** Andel simuleringer hvor alternativet ender høyest (0 til 1) */
+  winShare: number
+}
+
+export const percent = new Intl.NumberFormat('nb-NO', { style: 'percent', maximumFractionDigits: 0 })
 
 export const COLORS: Record<Scenario, string> = { rent: '#fbbf24', own: '#818cf8', ownWithUnit: '#34d399' }
 export const SCENARIO_KEYS = Object.keys(SCENARIOS) as Scenario[]

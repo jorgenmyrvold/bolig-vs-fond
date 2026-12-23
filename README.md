@@ -25,6 +25,7 @@ Push til `main` tester, bygger og publiserer til GitHub Pages.
 ## Vedlikehold
 
 - Skattesatser og standardverdier: `src/model.ts`. Gevinstskatt, skjermingsrente og dokumentavgift bør kontrolleres mot Skatteetaten.
+- Usikkerhetssimuleringen (Monte Carlo): `src/uncertainty.ts`.
 - Felter og grenseverdier: `src/fields.ts`.
 - Historiske tall og kilder: `src/Sources.tsx` og hjelpetekstene i `src/fields.ts`. De oppdateres manuelt.
 

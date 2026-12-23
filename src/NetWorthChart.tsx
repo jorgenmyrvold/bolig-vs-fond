@@ -1,11 +1,20 @@
 import { Area, AreaChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from 'recharts'
 import { SCENARIOS } from './model.ts'
 import { COLORS, compact, kr, type ScenarioResult } from './presentation.ts'
+import type { Uncertainty } from './uncertainty.ts'
+
+const bandKey = (scenario: string) => `${scenario}Band`
 
 function YearTooltip({ active, payload, label }: TooltipContentProps) {
-  if (!active || !payload.length) return null
-  const ranked = [...payload].sort((a, b) => Number(b.value) - Number(a.value))
+  // Usikkerhetsfeltene vises som intervall under hvert alternativ, ikke som egne rader.
+  const lines = payload.filter((entry) => !String(entry.dataKey).endsWith('Band'))
+  if (!active || !lines.length) return null
+  const ranked = [...lines].sort((a, b) => Number(b.value) - Number(a.value))
   const [best, second] = ranked.map((entry) => Number(entry.value))
+  const range = (dataKey: unknown) => {
+    const band: [number, number] | undefined = ranked[0].payload[bandKey(String(dataKey))]
+    return band && `${compact.format(band[0])} – ${compact.format(band[1])}`
+  }
 
   return (
     <div className="tooltip">
@@ -22,6 +31,7 @@ function YearTooltip({ active, payload, label }: TooltipContentProps) {
               <th scope="row">
                 <i style={{ background: entry.color }} />
                 {entry.name}
+                <small>{range(entry.dataKey)}</small>
               </th>
               <td>{kr(Number(entry.value))}</td>
               <td className={index ? 'negative' : ''}>
@@ -35,10 +45,18 @@ function YearTooltip({ active, payload, label }: TooltipContentProps) {
   )
 }
 
-export function NetWorthChart({ results, years }: { results: ScenarioResult[]; years: number }) {
+interface Props {
+  results: ScenarioResult[]
+  years: number
+  bands: Uncertainty['bands']
+}
+
+export function NetWorthChart({ results, years, bands }: Props) {
   const data = Array.from({ length: years + 1 }, (_, year) => ({
     year,
     ...Object.fromEntries(results.map((r) => [r.scenario, Math.round(r.netWorth[year])])),
+    // Feltene beregnes litt etter linjene, så de kan mangle år rett etter at horisonten endres.
+    ...Object.fromEntries(results.map((r) => [bandKey(r.scenario), bands[r.scenario][year]])),
   }))
 
   return (
@@ -51,12 +69,25 @@ export function NetWorthChart({ results, years }: { results: ScenarioResult[]; y
         <Legend verticalAlign="top" height={36} />
         {results.map((r) => (
           <Area
+            key={bandKey(r.scenario)}
+            dataKey={bandKey(r.scenario)}
+            stroke={COLORS[r.scenario]}
+            strokeOpacity={0.35}
+            strokeDasharray="4 4"
+            fill={COLORS[r.scenario]}
+            fillOpacity={0.12}
+            legendType="none"
+            activeDot={false}
+          />
+        ))}
+        {results.map((r) => (
+          <Area
             key={r.scenario}
             dataKey={r.scenario}
             name={SCENARIOS[r.scenario]}
             stroke={COLORS[r.scenario]}
             fill={COLORS[r.scenario]}
-            fillOpacity={0.08}
+            fillOpacity={0}
             strokeWidth={2.5}
           />
         ))}
