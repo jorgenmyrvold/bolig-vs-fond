@@ -8,6 +8,19 @@ test('delt lenke gir samme scenario, og ugyldige verdier ignoreres', () => {
   const restored = fromQuery(toQuery(values as Parameters<typeof toQuery>[0], ['rent']))
   assert.deepEqual(restored, { values, hidden: ['rent'] })
   assert.deepEqual(fromQuery('?years=abc&unknown=1&hidden=toString'), { values: {}, hidden: [] })
+  // Det som vises skal være det som regnes med
+  assert.deepEqual(fromQuery('fundReturn=1000&persons=1.6&equity=0x10').values, {
+    fundReturn: '30', persons: '2', equity: '16',
+  })
+})
+
+test('manglende penger skattlegges ikke som gevinst', () => {
+  const { purchase, startFund } = simulate(
+    { ...flat, holdings: 100_000, deposited: 100_000, priceOwn: 5_000_000, equity: 500_000, documentFee: 0 },
+    'own',
+  )
+  assert.equal(purchase.tax, 0)
+  assert.equal(startFund, -400_000)
 })
 
 // Budsjett lik husleien: den som leier sparer ingenting.

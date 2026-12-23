@@ -112,11 +112,15 @@ export function simulate(input: Inputs, scenario: Scenario): Result {
   const upfront = equity + (price * input.documentFee) / 100
   const fromCash = Math.min(upfront, input.cash)
   const fromDeposits = Math.min(upfront - fromCash, input.deposited, input.holdings)
-  const fromGain = (upfront - fromCash - fromDeposits) / (1 - TAX.shareGain)
+  // Bare gevinst som faktisk finnes kan tas ut og skattlegges. Resten er penger man mangler.
+  const fromGain = Math.min(
+    (upfront - fromCash - fromDeposits) / (1 - TAX.shareGain),
+    Math.max(0, input.holdings - fromDeposits),
+  )
   const purchase = { fromCash, fromDeposits, fromGain, tax: fromGain * TAX.shareGain }
 
   // ponytail: penger som blir igjen på konto settes rett i fondet. Egen sparekonto hvis bufferen skal holdes utenfor.
-  const startFund = input.cash + input.holdings - fromCash - fromDeposits - fromGain
+  const startFund = input.cash + input.holdings - upfront - purchase.tax
 
   let fund = startFund
   let basis = input.cash - fromCash + input.deposited - fromDeposits
