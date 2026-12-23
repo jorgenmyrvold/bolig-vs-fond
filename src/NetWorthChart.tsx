@@ -56,7 +56,7 @@ export function NetWorthChart({ results, years, bands }: Props) {
     year,
     ...Object.fromEntries(results.map((r) => [r.scenario, Math.round(r.netWorth[year])])),
     // Feltene beregnes litt etter linjene, så de kan mangle år rett etter at horisonten endres.
-    ...Object.fromEntries(results.map((r) => [bandKey(r.scenario), bands[r.scenario][year]])),
+    ...Object.fromEntries(results.map((r) => [bandKey(r.scenario), bands[r.scenario]?.[year]])),
   }))
 
   return (

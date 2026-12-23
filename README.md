@@ -1,6 +1,9 @@
 # Bolig eller aksjefond?
 
-Sammenligner netto formue over tid for å leie, eie bolig og eie bolig med utleiedel, etter norske skatteregler.
+Sammenligner netto formue over tid etter norske skatteregler:
+
+- **Første bolig:** leie, eie bolig eller eie bolig med utleiedel.
+- **Eier allerede:** bli boende, eller bytte til bolig med eller uten utleiedel på et valgt tidspunkt.
 
 https://jorgenmyrvold.github.io/bolig-vs-fond/
 

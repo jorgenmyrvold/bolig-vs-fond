@@ -1,4 +1,4 @@
-import { TAX } from './model.ts'
+import { TAX, type Mode } from './model.ts'
 
 const SOURCES: [url: string, title: string, note: string][] = [
   ['https://www.ssb.no/statbank/table/07230', 'SSB tabell 07230: Prisindeks for brukte boliger', 'Grunnlaget for boligprisveksten over. Årlig standardavvik 1992–2025 er 4 %.'],
@@ -22,7 +22,7 @@ const SOURCES: [url: string, title: string, note: string][] = [
   ],
 ]
 
-export function Sources() {
+export function Sources({ mode }: { mode: Mode }) {
   return (
     <>
       <div className="panel sources">
@@ -54,6 +54,13 @@ export function Sources() {
       <details className="panel">
         <summary>Slik er det regnet</summary>
         <ul>
+          {mode === 'owner' && (
+            <>
+              <li>Salget av dagens bolig regnes som skattefritt. Det gjelder normalt når du har eid den i over ett år og bodd der ett av de to siste.</li>
+              <li>Alt salget gir etter restgjeld og salgskostnader går inn i ny bolig. Ekstra egenkapital og dokumentavgift tas fra konto og fond.</li>
+              <li>Prisen på ny bolig stiger med boligmarkedet frem til kjøpet. Dagens og neste bolig har samme rente og faste kostnader.</li>
+            </>
+          )}
           <li>Alle alternativer bruker samme månedsbeløp. Det som ikke går til bolig, spares i aksjefond (ASK).</li>
           <li>Boligutgift er lån (inkl. avdrag) og drift, minus leieinntekt og rentefradrag.</li>
           <li>Rentefradrag {TAX.interestDeduction * 100} %. Gevinst på aksjefond skattlegges med {(TAX.shareGain * 100).toFixed(2)} % etter skjerming (antatt {(TAX.shield * 100).toFixed(1)} %).</li>

@@ -1,4 +1,4 @@
-import { SCENARIOS, simulate, type Inputs, type Market, type Scenario } from './model.ts'
+import { simulate, type Inputs, type Market, type Scenario } from './model.ts'
 
 export const PATHS = 1000
 const MAX_YEARS = 40
@@ -56,15 +56,14 @@ export const percentile = (sorted: number[], share: number) => {
 
 export interface Uncertainty {
   /** [lav, høy] netto formue for år 0..years */
-  bands: Record<Scenario, [number, number][]>
+  bands: Partial<Record<Scenario, [number, number][]>>
   /** Netto formue til slutt i hver simulering, i samme rekkefølge for alle alternativer */
-  finals: Record<Scenario, number[]>
+  finals: Partial<Record<Scenario, number[]>>
 }
 
-export const estimateUncertainty = (input: Inputs, paths = PATHS): Uncertainty => {
+export const estimateUncertainty = (input: Inputs, scenarios: readonly Scenario[], paths = PATHS): Uncertainty => {
   const markets = makeMarkets(input, paths)
   const tail = (1 - input.confidence / 100) / 2
-  const scenarios = Object.keys(SCENARIOS) as Scenario[]
   const runs = scenarios.map((scenario) => markets.map((market) => simulate(input, scenario, market).netWorth))
 
   const bands = runs.map((series) =>
@@ -84,10 +83,10 @@ export const estimateUncertainty = (input: Inputs, paths = PATHS): Uncertainty =
 /** Andelen av simuleringene hvor hvert av alternativene ender høyest. */
 export const winShares = (finals: Uncertainty['finals'], scenarios: Scenario[]) => {
   const wins = new Map<Scenario, number>(scenarios.map((s) => [s, 0]))
-  const paths = scenarios.length ? finals[scenarios[0]].length : 0
+  const paths = scenarios.length ? (finals[scenarios[0]]?.length ?? 0) : 0
   for (let i = 0; i < paths; i++) {
-    const best = scenarios.reduce((a, b) => (finals[b][i] > finals[a][i] ? b : a))
+    const best = scenarios.reduce((a, b) => (finals[b]![i] > finals[a]![i] ? b : a))
     wins.set(best, wins.get(best)! + 1)
   }
-  return new Map([...wins].map(([scenario, count]) => [scenario, count / paths]))
+  return new Map([...wins].map(([scenario, count]) => [scenario, paths ? count / paths : 0]))
 }

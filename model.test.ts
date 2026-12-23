@@ -7,7 +7,7 @@ import { estimateUncertainty, makeMarkets, winShares } from './src/uncertainty.t
 test('uten svingninger faller usikkerhetsfeltet sammen med beregningen', () => {
   const input = { ...DEFAULTS, fundVolatility: 0, houseVolatility: 0, rateVolatility: 0 }
   const expected = simulate(input, 'ownWithUnit').netWorth.at(-1)!
-  const [low, high] = estimateUncertainty(input, 5).bands.ownWithUnit.at(-1)!
+  const [low, high] = estimateUncertainty(input, ['ownWithUnit'], 5).bands.ownWithUnit!.at(-1)!
   assert.ok(Math.abs(low - expected) < 1 && Math.abs(high - expected) < 1)
 })
 
@@ -19,8 +19,8 @@ test('simuleringen gir oppgitt spredning rundt forventningen og er reproduserbar
   assert.ok(Math.abs(mean - Math.log1p(0.067)) < 0.002 && Math.abs(sd - 0.16) < 0.002)
   assert.deepEqual(makeMarkets(DEFAULTS, 3), markets.slice(0, 3))
 
-  const { bands, finals } = estimateUncertainty(DEFAULTS, 500)
-  const [low, high] = bands.rent.at(-1)!
+  const { bands, finals } = estimateUncertainty(DEFAULTS, ['rent', 'own', 'ownWithUnit'], 500)
+  const [low, high] = bands.rent!.at(-1)!
   const expected = simulate(DEFAULTS, 'rent').netWorth.at(-1)!
   assert.ok(low < expected && expected < high)
   const shares = [...winShares(finals, ['rent', 'own', 'ownWithUnit']).values()]
@@ -30,12 +30,33 @@ test('simuleringen gir oppgitt spredning rundt forventningen og er reproduserbar
 test('delt lenke gir samme scenario, og ugyldige verdier ignoreres', () => {
   const values = Object.fromEntries(Object.entries({ ...DEFAULTS, loanRate: 4.7 }).map(([k, v]) => [k, String(v)]))
   const restored = fromQuery(toQuery(values as Parameters<typeof toQuery>[0], ['rent']))
-  assert.deepEqual(restored, { values, hidden: ['rent'] })
-  assert.deepEqual(fromQuery('?years=abc&unknown=1&hidden=toString'), { values: {}, hidden: [] })
+  assert.deepEqual(restored, { values, hidden: ['rent'], mode: 'first' })
+  assert.equal(fromQuery(toQuery(values as Parameters<typeof toQuery>[0], [], 'owner')).mode, 'owner')
+  assert.deepEqual(fromQuery('?years=abc&unknown=1&hidden=toString&mode=toString'), { values: {}, hidden: [], mode: 'first' })
   // Det som vises skal være det som regnes med
   assert.deepEqual(fromQuery('fundReturn=1000&persons=1.6&equity=0x10').values, {
     fundReturn: '30', persons: '2', equity: '16',
   })
+})
+
+test('eier: salg, dokumentavgift og nytt lån på kjøpstidspunktet', () => {
+  const input = {
+    ...flat, years: 10, moveYear: 3, appreciation: 10, currentValue: 4_000_000, currentDebt: 0, nextPrice: 6_000_000,
+    extraEquity: 100_000, cash: 500_000, holdings: 0, deposited: 0, documentFee: 2.5, saleCost: 2,
+  }
+  const move = simulate(input, 'moveOwn')
+  const growth = 1.1 ** 3
+  assert.equal(Math.round(move.price), Math.round(6_000_000 * growth))
+  assert.equal(Math.round(move.saleProceeds), Math.round(4_000_000 * growth * 0.98))
+  assert.equal(Math.round(move.loan), Math.round(move.price - move.saleProceeds - 100_000))
+  assert.equal(Math.round(move.purchase.fromDeposits), Math.round(100_000 + move.price * 0.025))
+
+  // Frem til byttet er alternativene like
+  const stay = simulate(input, 'stay')
+  assert.deepEqual(move.netWorth.slice(0, 3), stay.netWorth.slice(0, 3))
+  assert.ok(move.netWorth[3] < stay.netWorth[3])
+  // Kjøp etter tidshorisonten skjer ikke
+  assert.deepEqual(simulate({ ...input, moveYear: 15 }, 'moveOwn').netWorth, stay.netWorth)
 })
 
 test('manglende penger skattlegges ikke som gevinst', () => {

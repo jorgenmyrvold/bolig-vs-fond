@@ -1,9 +1,9 @@
 import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { ComparisonTable } from './ComparisonTable.tsx'
 import { FIELDS, GROUPS, normalize } from './fields.ts'
-import { DEFAULTS, SCENARIOS, simulate, type Inputs, type Scenario } from './model.ts'
+import { DEFAULTS, MODES, SCENARIOS, simulate, type Inputs, type Mode, type Scenario } from './model.ts'
 import { NumberField } from './NumberField.tsx'
-import { COLORS, kr, percent, SCENARIO_KEYS } from './presentation.ts'
+import { COLORS, kr, percent } from './presentation.ts'
 import { ShareButton } from './ShareButton.tsx'
 import { fromQuery, toQuery } from './share.ts'
 import { Sources } from './Sources.tsx'
@@ -18,23 +18,24 @@ const toText = (values: Inputs) =>
 /** Verdiene ligger etter #, som ikke sendes til serveren. Eldre lenker bruker ?. */
 const readUrl = () => fromQuery(window.location.hash.slice(1) || window.location.search)
 
-const toUrl = (text: Record<keyof Inputs, string>, hidden: Scenario[]) =>
-  `${window.location.pathname}#${toQuery(text, hidden)}`
+const toUrl = (text: Record<keyof Inputs, string>, hidden: Scenario[], mode: Mode) =>
+  `${window.location.pathname}#${toQuery(text, hidden, mode)}`
 
 export function App() {
   const [shared] = useState(readUrl)
   // Tekst beholdes i state slik at feltet kan være tomt mens man skriver.
   const [text, setText] = useState(() => ({ ...toText(DEFAULTS), ...shared.values }))
   const [hidden, setHidden] = useState<Scenario[]>(shared.hidden)
+  const [mode, setMode] = useState<Mode>(shared.mode)
 
   // Forsinket, siden nettlesere begrenser hvor ofte replaceState kan kalles (glidebrytere gir mange endringer).
   useEffect(() => {
     const timer = setTimeout(() => {
-      const unchanged = toQuery(text, hidden) === toQuery(toText(DEFAULTS), [])
-      window.history.replaceState(null, '', unchanged ? window.location.pathname : toUrl(text, hidden))
+      const unchanged = toQuery(text, hidden, mode) === toQuery(toText(DEFAULTS), [])
+      window.history.replaceState(null, '', unchanged ? window.location.pathname : toUrl(text, hidden, mode))
     }, 300)
     return () => clearTimeout(timer)
-  }, [text, hidden])
+  }, [text, hidden, mode])
 
   const reset = () => {
     setText(toText(DEFAULTS))
@@ -48,29 +49,38 @@ export function App() {
   for (const field of FIELDS) input[field.key] = normalize(field, text[field.key]) ?? DEFAULTS[field.key]
 
   // 1000 simuleringer tar litt tid, så de får ligge et steg bak mens man skriver eller drar.
-  const simulationKey = useDeferredValue(JSON.stringify(input))
-  const uncertainty = useMemo(() => estimateUncertainty(JSON.parse(simulationKey) as Inputs), [simulationKey])
+  const simulationKey = useDeferredValue(JSON.stringify({ input, mode }))
+  const uncertainty = useMemo(() => {
+    const deferred = JSON.parse(simulationKey) as { input: Inputs; mode: Mode }
+    return estimateUncertainty(deferred.input, MODES[deferred.mode].scenarios)
+  }, [simulationKey])
 
-  const shownScenarios = SCENARIO_KEYS.filter((s) => !hidden.includes(s))
-  const shares = winShares(uncertainty.finals, shownScenarios)
+  const scenarios: readonly Scenario[] = MODES[mode].scenarios
+  // Rett etter et fanebytte mangler simuleringene for de nye alternativene et øyeblikk.
+  const simulated = scenarios.filter((s) => !hidden.includes(s) && uncertainty.finals[s])
+  const shares = winShares(uncertainty.finals, simulated)
 
-  const results = SCENARIO_KEYS.map((scenario) => {
+  const results = scenarios.map((scenario) => {
     const result = simulate(input, scenario)
-    const [low, high] = uncertainty.bands[scenario].at(-1)!
-    return { scenario, ...result, final: result.netWorth[input.years], low, high, winShare: shares.get(scenario) ?? 0 }
+    const final = result.netWorth[input.years]
+    const [low, high] = uncertainty.bands[scenario]?.at(-1) ?? [final, final]
+    return { scenario, ...result, final, low, high, winShare: shares.get(scenario) ?? 0 }
   })
   const visible = results.filter((r) => !hidden.includes(r.scenario))
   const [best, runnerUp] = [...visible].sort((a, b) => b.final - a.final)
 
-  const warnings = visible.flatMap((r) => {
-    const name = SCENARIOS[r.scenario]
-    const price = r.scenario === 'own' ? input.priceOwn : input.priceWithUnit
-    return [
-      r.startFund < 0 && `${name}: konto og fond dekker ikke egenkapital, dokumentavgift og skatt på uttaket.`,
-      r.scenario !== 'rent' && r.loan > price * 0.9 && `${name}: egenkapitalen er under 10 %, som normalt kreves for lån.`,
-      r.underfunded && r.startFund >= 0 && `${name}: månedsbeløpet dekker ikke boligutgiften, og fondet går tomt.`,
-    ].filter((w) => typeof w === 'string')
-  })
+  const movesTooLate = mode === 'owner' && input.moveYear > input.years
+  const warnings = [
+    movesTooLate && 'Kjøpet skjer etter at tidshorisonten er over, så det er ikke med i tallene.',
+    ...visible.flatMap((r) => {
+      const name = SCENARIOS[r.scenario]
+      return [
+        r.startFund < 0 && `${name}: konto og fond dekker ikke egenkapital, dokumentavgift og skatt på uttaket.`,
+        r.loan > r.price * 0.9 && `${name}: egenkapitalen er under 10 %, som normalt kreves for lån.`,
+        r.underfunded && r.startFund >= 0 && `${name}: månedsbeløpet dekker ikke boligutgiften, og fondet går i minus.`,
+      ]
+    }),
+  ].filter((w) => typeof w === 'string')
 
   return (
     <>
@@ -79,12 +89,20 @@ export function App() {
           <h1>Bolig eller aksjefond?</h1>
           <p>Hva har du igjen om {input.years} år, etter skatt, gjeld og salgskostnader?</p>
         </div>
-        <ShareButton url={() => toUrl(text, hidden)} />
+        <ShareButton url={() => toUrl(text, hidden, mode)} />
       </header>
+
+      <nav aria-label="Din situasjon">
+        {(Object.keys(MODES) as Mode[]).map((key) => (
+          <button key={key} type="button" aria-pressed={mode === key} onClick={() => setMode(key)}>
+            {MODES[key].label}
+          </button>
+        ))}
+      </nav>
 
       <main>
         <aside>
-          {GROUPS.map((group) => (
+          {GROUPS[mode].map((group) => (
             <details key={group.title} open={group.open}>
               <summary>{group.title}</summary>
               {group.fields.map((field) => (
@@ -119,7 +137,9 @@ export function App() {
               results={results}
               hidden={hidden}
               onToggle={toggle}
+              mode={mode}
               years={input.years}
+              moveYear={input.moveYear}
               confidence={input.confidence}
               bestFinal={best?.final}
             />
@@ -138,7 +158,7 @@ export function App() {
             </p>
           </div>
 
-          <Sources />
+          <Sources mode={mode} />
         </section>
       </main>
     </>
