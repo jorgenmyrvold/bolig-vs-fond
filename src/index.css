@@ -50,6 +50,14 @@ td.off { opacity: 0.35; }
 .sources thead th:first-child { text-align: left; }
 .sources p { margin: 0; color: var(--muted); font-size: 0.8rem; }
 a { color: var(--accent); }
+.tooltip { background: var(--input); border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.75rem; font-size: 0.8rem; box-shadow: 0 8px 24px #0008; }
+.tooltip p { margin: 0.25rem 0 0.4rem; }
+.tooltip table { font-size: inherit; }
+.tooltip th, .tooltip td { padding: 0.25rem 0.4rem; border: 0; white-space: nowrap; }
+.tooltip th { text-align: left; font-weight: 400; }
+.tooltip tr:first-child { font-weight: 700; background: var(--surface); }
+.tooltip tr:first-child th { font-weight: 700; }
+.tooltip i { display: inline-block; width: 0.6rem; height: 0.6rem; margin-right: 0.4rem; border-radius: 50%; }
 [role='alert'] { background: #3b2f0b; color: #fde68a; border-radius: 8px; padding: 0.6rem 0.9rem; margin: 0 0 0.75rem; }
 .panel li { margin: 0.4rem 0; font-size: 0.9rem; color: var(--muted); }
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Area, AreaChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Area, AreaChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from 'recharts'
 import { DEFAULTS, SCENARIOS, TAX, simulate, type Inputs, type Scenario } from './model.ts'
 import { fromQuery, toQuery } from './share.ts'
 
@@ -132,6 +132,39 @@ function NumberField({ field, value, onChange }: { field: Field; value: string; 
         />
       )}
       {field.hint && <small>{field.hint}</small>}
+    </div>
+  )
+}
+
+function YearTooltip({ active, payload, label }: TooltipContentProps) {
+  if (!active || !payload.length) return null
+  const ranked = [...payload].sort((a, b) => Number(b.value) - Number(a.value))
+  const [best, second] = ranked.map((entry) => Number(entry.value))
+
+  return (
+    <div className="tooltip">
+      <strong>Etter {label} år</strong>
+      {second !== undefined && (
+        <p>
+          <span style={{ color: ranked[0].color }}>{ranked[0].name}</span> er best, {kr(best - second)} foran nummer to
+        </p>
+      )}
+      <table>
+        <tbody>
+          {ranked.map((entry, index) => (
+            <tr key={String(entry.name)}>
+              <th scope="row">
+                <i style={{ background: entry.color }} />
+                {entry.name}
+              </th>
+              <td>{kr(Number(entry.value))}</td>
+              <td className={index ? 'negative' : ''}>
+                {ranked.length > 1 && (index ? kr(Number(entry.value) - best) : 'Best')}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   )
 }
@@ -333,11 +366,7 @@ export function App() {
                 <CartesianGrid vertical={false} stroke="var(--border)" />
                 <XAxis dataKey="year" tickFormatter={(y) => `${y} år`} tickLine={false} minTickGap={24} stroke="var(--muted)" />
                 <YAxis tickFormatter={(v) => compact.format(v)} width={70} tickLine={false} axisLine={false} stroke="var(--muted)" />
-                <Tooltip
-                  formatter={(v) => kr(Number(v))}
-                  labelFormatter={(y) => `Etter ${y} år`}
-                  contentStyle={{ background: 'var(--input)', borderColor: 'var(--border)', borderRadius: 8 }}
-                />
+                <Tooltip content={YearTooltip} />
                 <Legend verticalAlign="top" height={36} />
                 {visible.map((r) => (
                   <Area
