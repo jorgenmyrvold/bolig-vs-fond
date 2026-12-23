@@ -33,3 +33,4 @@ Push til `main` tester, bygger og publiserer til GitHub Pages.
 - Historiske tall og kilder: `src/Sources.tsx` og hjelpetekstene i `src/fields.ts`. De oppdateres manuelt.
 
 Delte lenker inneholder tallene i scenarioet. De ligger etter `#` i adressen og sendes ikke til serveren.
+Lagrede scenarioer ligger bare i nettleserens `localStorage`.

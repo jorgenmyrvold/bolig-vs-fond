@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { DEFAULTS, simulate } from './src/model.ts'
+import { parseSaved, upsert } from './src/saved.ts'
 import { fromQuery, toQuery } from './src/share.ts'
+
+test('lagrede scenarioer tåler skadet innhold og erstatter samme navn', () => {
+  assert.deepEqual(parseSaved('ikke json'), [])
+  assert.deepEqual(parseSaved('{"name":"a"}'), [])
+  assert.deepEqual(parseSaved('[null,{"name":1},{"name":"a","query":"q"}]'), [{ name: 'a', query: 'q' }])
+  assert.deepEqual(upsert([{ name: 'a', query: 'gammel' }], { name: 'a', query: 'ny' }), [{ name: 'a', query: 'ny' }])
+})
 import { estimateUncertainty, makeMarkets, winShares } from './src/uncertainty.ts'
 
 test('uten svingninger faller usikkerhetsfeltet sammen med beregningen', () => {

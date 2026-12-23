@@ -4,6 +4,7 @@ import { FIELDS, GROUPS, normalize } from './fields.ts'
 import { DEFAULTS, MODES, SCENARIOS, simulate, type Inputs, type Mode, type Scenario } from './model.ts'
 import { NumberField } from './NumberField.tsx'
 import { COLORS, kr, percent } from './presentation.ts'
+import { SavedScenarios } from './SavedScenarios.tsx'
 import { ShareButton } from './ShareButton.tsx'
 import { fromQuery, toQuery } from './share.ts'
 import { Sources } from './Sources.tsx'
@@ -40,6 +41,13 @@ export function App() {
   const reset = () => {
     setText(toText(DEFAULTS))
     setHidden([])
+  }
+
+  const load = (query: string) => {
+    const scenario = fromQuery(query)
+    setText({ ...toText(DEFAULTS), ...scenario.values })
+    setHidden(scenario.hidden)
+    setMode(scenario.mode)
   }
 
   const toggle = (scenario: Scenario) =>
@@ -102,6 +110,7 @@ export function App() {
 
       <main>
         <aside>
+          <SavedScenarios currentQuery={() => toQuery(text, hidden, mode)} onLoad={load} />
           {GROUPS[mode].map((group) => (
             <details key={group.title} open={group.open}>
               <summary>{group.title}</summary>
